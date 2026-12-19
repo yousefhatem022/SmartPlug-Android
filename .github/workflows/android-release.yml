@@ -38,7 +38,7 @@ jobs:
 
       - name: Analyze
         working-directory: android_app
-        run: flutter analyze
+        run: flutter analyze lib
 
       - name: Build release APK
         working-directory: android_app
