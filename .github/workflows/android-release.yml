@@ -1,0 +1,66 @@
+name: Build SmartPlug Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android project files
+        working-directory: SmartPlug_IoT/android_app
+        run: flutter create --platforms=android .
+
+      - name: Install dependencies
+        working-directory: SmartPlug_IoT/android_app
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: SmartPlug_IoT/android_app
+        run: flutter analyze
+
+      - name: Build release APK
+        working-directory: SmartPlug_IoT/android_app
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo 'Repository variable API_URL is required. Example: https://your-api-domain.example'
+            exit 1
+          fi
+          flutter build apk --release --dart-define=API_URL="$API_URL"
+
+      - name: Upload APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: smartplug-android-apk
+          path: SmartPlug_IoT/android_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - name: Publish permanent latest-download release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: SmartPlug_IoT/android_app/build/app/outputs/flutter-apk/app-release.apk
+          generate_release_notes: true
