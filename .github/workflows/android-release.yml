@@ -29,19 +29,19 @@ jobs:
           cache: true
 
       - name: Generate Android project files
-        working-directory: SmartPlug_IoT/android_app
+        working-directory: android_app
         run: flutter create --platforms=android .
 
       - name: Install dependencies
-        working-directory: SmartPlug_IoT/android_app
+        working-directory: android_app
         run: flutter pub get
 
       - name: Analyze
-        working-directory: SmartPlug_IoT/android_app
+        working-directory: android_app
         run: flutter analyze
 
       - name: Build release APK
-        working-directory: SmartPlug_IoT/android_app
+        working-directory: android_app
         env:
           API_URL: ${{ vars.API_URL }}
         run: |
